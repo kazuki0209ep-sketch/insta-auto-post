@@ -1,0 +1,19 @@
+name: 動画テスト（投稿しない）
+on:
+  push: {branches: [main], paths-ignore: [posted.json, README.md]}
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tests/test_publish.py
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -yq ffmpeg fonts-noto-cjk
+          pip install playwright && python3 -m playwright install --with-deps chromium
+          # ファイル名が最後の1本を作る
+          item=$(ls queue/*.json | tail -1); python3 make_reel.py "$item"
+          ffprobe -v error -show_entries stream=codec_name,width,height,duration -of compact out/*.mp4
+      - uses: actions/upload-artifact@v4
+        with: {name: preview, path: out/*.mp4, retention-days: 14}
